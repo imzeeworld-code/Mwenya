@@ -1,124 +1,409 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Simple Calculator</title>
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #111;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
-
-    .calculator {
-      width: 280px;
-      background: #222;
-      padding: 15px;
-      border-radius: 10px;
-    }
-
-    #display {
-      width: 100%;
-      height: 60px;
-      font-size: 24px;
-      text-align: right;
-      padding: 10px;
-      margin-bottom: 10px;
-      border: none;
-      outline: none;
-      border-radius: 5px;
-    }
-
-    .buttons {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    button {
-      padding: 15px;
-      font-size: 18px;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-
-    button:hover {
-      opacity: 0.8;
-    }
-
-    .operator {
-      background: orange;
-      color: white;
-    }
-
-    .equal {
-      background: green;
-      color: white;
-      grid-column: span 2;
-    }
-
-    .clear {
-      background: red;
-      color: white;
-      grid-column: span 2;
-    }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes"/>
+<title>Magic Lab — Fixed Auth & Rooms</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a25;
+    --gold: #f0b429;
+    --gold2: #ffd166;
+    --accent: #7c5cbf;
+    --text: #e8e8f0;
+    --muted: #6b6b88;
+    --border: #2a2a3a;
+    --danger: #e05252;
+    --success: #4caf88;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+  .screen{display:none;min-height:100vh;padding-bottom:80px;}
+  .screen.active{display:block;}
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,15,0.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+  .topbar .logo{font-size:1.2rem;font-weight:800;color:var(--gold);letter-spacing:1px;}
+  .topbar .logo span{color:var(--text);}
+  .topbar-actions{display:flex;gap:10px;align-items:center;}
+  .content{padding:80px 16px 20px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:var(--radius);font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;border:none;cursor:pointer;transition:all 0.2s;text-decoration:none;}
+  .btn-gold{background:var(--gold);color:#0a0a0f;}
+  .btn-gold:hover{background:var(--gold2);}
+  .btn-outline{background:transparent;color:var(--gold);border:1.5px solid var(--gold);}
+  .btn-outline:hover{background:rgba(240,180,41,0.1);}
+  .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+  .btn-ghost:hover{background:var(--border);}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-sm{padding:8px 14px;font-size:0.8rem;}
+  .btn-full{width:100%;}
+  .input-group{margin-bottom:16px;}
+  .input-group label{display:block;font-size:0.82rem;font-weight:700;color:var(--muted);margin-bottom:6px;letter-spacing:0.5px;text-transform:uppercase;}
+  .input-group input,.input-group select,.input-group textarea{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius);padding:12px 14px;color:var(--text);font-family:'Syne',sans-serif;font-size:0.95rem;outline:none;transition:border 0.2s;}
+  .input-group input:focus,.input-group select:focus,.input-group textarea:focus{border-color:var(--gold);}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+  .card-gold{border-color:rgba(240,180,41,0.3);}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
+  .badge-public{background:rgba(76,175,136,0.15);color:var(--success);border:1px solid rgba(76,175,136,0.3);}
+  .badge-private{background:rgba(124,92,191,0.15);color:#a080e0;border:1px solid rgba(124,92,191,0.3);}
+  #screen-auth{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+  .auth-logo{text-align:center;margin-bottom:36px;}
+  .auth-logo h1{font-size:2.4rem;font-weight:800;color:var(--gold);}
+  .auth-logo p{color:var(--muted);font-size:0.9rem;margin-top:6px;}
+  .auth-tabs{display:flex;gap:0;margin-bottom:24px;background:var(--surface2);border-radius:var(--radius);padding:4px;width:100%;max-width:360px;}
+  .auth-tab{flex:1;padding:10px;text-align:center;border-radius:10px;font-weight:700;font-size:0.9rem;cursor:pointer;color:var(--muted);transition:all 0.2s;}
+  .auth-tab.active{background:var(--gold);color:#0a0a0f;}
+  .auth-form{width:100%;max-width:360px;}
+  .auth-toggle{display:none;}
+  .auth-toggle.active{display:block;}
+  .milestone-item{display:flex;align-items:center;justify-content:space-between;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px;cursor:pointer;transition:border-color 0.2s;}
+  .milestone-item:hover{border-color:var(--gold);}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,15,0.97);backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;padding:8px 0 env(safe-area-inset-bottom,8px);}
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;cursor:pointer;color:var(--muted);font-size:0.65rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;}
+  .nav-item.active{color:var(--gold);}
+  .file-row{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;}
+  .file-row:hover{border-color:var(--gold);}
+  .preview-frame{width:100%;height:280px;border:1.5px solid var(--border);border-radius:var(--radius);background:#fff;margin-top:8px;}
+  .rooms-info{background:linear-gradient(135deg,rgba(240,180,41,0.06),rgba(124,92,191,0.06));border:1px solid rgba(240,180,41,0.2);border-radius:var(--radius);padding:16px;margin-bottom:20px;}
+  .alert{padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:0.85rem;font-weight:600;}
+  .alert-error{background:rgba(224,82,82,0.12);border:1px solid rgba(224,82,82,0.3);color:var(--danger);}
+  .alert-info{background:rgba(240,180,41,0.08);border:1px solid rgba(240,180,41,0.25);color:var(--gold);}
+  .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:flex-end;}
+  .overlay.open{display:flex;}
+  .sheet{background:var(--surface);border-radius:20px 20px 0 0;padding:20px;width:100%;max-height:90vh;overflow-y:auto;}
+  .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--accent));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;color:#0a0a0f;flex-shrink:0;}
+  .loader{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(240,180,41,0.3);border-top-color:var(--gold);border-radius:50%;animation:spin 0.7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border);border-radius:30px;padding:10px 20px;font-size:0.85rem;font-weight:600;z-index:999;opacity:0;transition:all 0.3s;pointer-events:none;max-width:90vw;white-space:nowrap;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .flex-row{display:flex;align-items:center;gap:10px;}
+  .mt-16{margin-top:16px;}
+  .mb-8{margin-bottom:8px;}
+  hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+  .repo-tabs{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--border);margin-bottom:16px;}
+  .repo-tab{padding:10px 16px;font-size:0.82rem;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;}
+  .repo-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+  input[type=file]{display:none;}
+</style>
 </head>
-
 <body>
+<div id="toast"></div>
 
-  <div class="calculator">
-    <input type="text" id="display" disabled>
-
-    <div class="buttons">
-      <button onclick="press('7')">7</button>
-      <button onclick="press('8')">8</button>
-      <button onclick="press('9')">9</button>
-      <button class="operator" onclick="press('/')">÷</button>
-
-      <button onclick="press('4')">4</button>
-      <button onclick="press('5')">5</button>
-      <button onclick="press('6')">6</button>
-      <button class="operator" onclick="press('*')">×</button>
-
-      <button onclick="press('1')">1</button>
-      <button onclick="press('2')">2</button>
-      <button onclick="press('3')">3</button>
-      <button class="operator" onclick="press('-')">-</button>
-
-      <button onclick="press('0')">0</button>
-      <button onclick="press('.')">.</button>
-      <button class="operator" onclick="press('+')">+</button>
-
-      <button class="clear" onclick="clearDisplay()">C</button>
-      <button class="equal" onclick="calculate()">=</button>
+<!-- AUTH SCREEN -->
+<div id="screen-auth" class="screen active">
+  <div class="auth-logo"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="27" fill="#111118" stroke="#f0b429" stroke-width="2"/><path d="M19 37 L29 17 L39 37" stroke="#f0b429" stroke-width="2.5" fill="none"/><path d="M21 31 L37 31" stroke="#f0b429" stroke-width="2.5"/><circle cx="29" cy="17" r="3" fill="#f0b429"/></svg><h1>Magic Lab</h1><p>Your code. Your milestones. Your lab.</p></div>
+  <div class="auth-tabs"><div class="auth-tab active" onclick="switchAuthTab('login')">Login</div><div class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</div></div>
+  <div class="auth-form">
+    <div class="auth-toggle active" id="form-login">
+      <div class="input-group"><label>Email</label><input type="email" id="login-email" placeholder="you@example.com"/></div>
+      <div class="input-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"/></div>
+      <div id="login-error" class="alert alert-error" style="display:none;"></div>
+      <button class="btn btn-gold btn-full" onclick="doLogin()" id="btn-login">🔑 Enter the Lab</button>
+    </div>
+    <div class="auth-toggle" id="form-signup">
+      <div class="input-group"><label>Full Name</label><input type="text" id="su-name" placeholder="Your name"/></div>
+      <div class="input-group"><label>Username</label><input type="text" id="su-username" placeholder="e.g. imzeeworld"/></div>
+      <div class="input-group"><label>Age</label><input type="number" id="su-age" placeholder="Age"/></div>
+      <div class="input-group"><label>Sex</label><select id="su-sex"><option>Male</option><option>Female</option><option>Prefer not to say</option></select></div>
+      <div class="input-group"><label>Country</label><input type="text" id="su-country" placeholder="e.g. South Africa"/></div>
+      <div class="input-group"><label>What do you do?</label><input type="text" id="su-role" placeholder="e.g. App Developer"/></div>
+      <div class="input-group"><label>How did you hear?</label><select id="su-heard"><option>Social Media</option><option>Friend</option><option>Search Engine</option><option>Other</option></select></div>
+      <div class="input-group"><label>Email</label><input type="email" id="su-email" placeholder="you@example.com"/></div>
+      <div class="input-group"><label>Password</label><input type="password" id="su-password" placeholder="Min 6 characters"/></div>
+      <div id="signup-error" class="alert alert-error" style="display:none;"></div>
+      <button class="btn btn-gold btn-full" onclick="doSignup()" id="btn-signup">✨ Create Account</button>
     </div>
   </div>
+</div>
 
-  <script>
-    let display = document.getElementById("display");
+<!-- MUSEUM -->
+<div id="screen-museum" class="screen">
+  <div class="topbar"><div class="logo">Magic<span>Lab</span></div><div class="topbar-actions"><button class="btn btn-gold btn-sm" onclick="goToCreateMilestone()">+ New</button><div class="avatar" id="museum-avatar" onclick="goToProfile()"></div></div></div>
+  <div class="content"><div class="museum-hero"><h2>Welcome to The Museum 🏛️</h2><p id="museum-welcome">Your creative lab. Build, publish, and share your milestones.</p></div><div class="section-title">Your Milestones</div><div id="milestones-list"></div></div>
+  <div class="bottom-nav"><div class="nav-item active" onclick="showScreen('museum')">🏛️ Museum</div><div class="nav-item" onclick="goToCreateMilestone()">➕ New</div><div class="nav-item" onclick="goToProfile()">👤 Profile</div></div>
+</div>
 
-    function press(value) {
-      display.value += value;
+<!-- CREATE MILESTONE -->
+<div id="screen-create-milestone" class="screen"><div class="topbar"><button class="btn btn-ghost btn-sm" onclick="showScreen('museum')">← Back</button><div class="logo">Magic<span>Lab</span></div><div style="width:60px;"></div></div><div class="content"><div class="page-title">New Milestone</div><div class="input-group"><label>Milestone Name</label><input type="text" id="ms-name" placeholder="e.g. my-awesome-app"/></div><div class="input-group"><label>Description</label><textarea id="ms-desc" placeholder="What is this milestone about?"></textarea></div><div class="input-group"><label>Visibility</label><select id="ms-visibility"><option value="public">🌍 Public</option><option value="private">🔒 Private</option></select></div><div class="card card-gold"><div class="flex-row" style="margin-bottom:10px;"><svg width="20" height="20" fill="none" stroke="#f0b429" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span style="font-weight:700;">Add Identity (README)</span></div><textarea id="ms-identity" placeholder="Describe your milestone... What does it do?" style="min-height:80px;"></textarea></div><div id="create-ms-error" class="alert alert-error" style="display:none;"></div><button class="btn btn-gold btn-full mt-16" onclick="publishMilestone()">🚀 Publish Milestone</button></div></div>
+
+<!-- ALMOST DONE -->
+<div id="screen-almost-done" class="screen"><div class="topbar"><div class="logo">Magic<span>Lab</span></div><div></div></div><div class="content"><div class="almost-done"><svg width="64" height="64" fill="none" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="rgba(240,180,41,0.1)" stroke="#f0b429" stroke-width="2"/><path d="M20 32l8 8 16-16" stroke="#f0b429" stroke-width="3" stroke-linecap="round"/></svg><h2>Almost Done ✨</h2><p>Milestone created! Now add your code files.</p></div><div class="card card-gold"><div class="flex-row mb-8"><svg width="20" height="20" fill="none" stroke="#f0b429" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span style="font-weight:700;">Add Files to Your Milestone</span></div><div style="display:flex;gap:10px;"><button class="btn btn-gold" style="flex:1;" onclick="goToFileEditor('new')">📄 Create New File</button><button class="btn btn-outline" style="flex:1;" onclick="document.getElementById('import-file').click()">📂 Import File</button></div><input type="file" id="import-file" accept=".html,.css,.js,.txt,.json,.md" onchange="importFile(event)"/></div></div></div>
+
+<!-- FILE EDITOR -->
+<div id="screen-file-editor" class="screen"><div class="topbar"><button class="btn btn-ghost btn-sm" onclick="showScreen('almost-done')">← Back</button><div class="logo">Magic<span>Lab</span></div><div style="width:60px;"></div></div><div class="content"><div class="page-title">Add File</div><div class="input-group"><label>File Name</label><input type="text" id="file-name" placeholder="e.g. index.html"/></div><div class="editor-tabs"><button class="editor-tab-btn active" onclick="switchEditorTab('edit')">✏️ Edit</button><button class="editor-tab-btn" onclick="switchEditorTab('preview')">👁️ Preview</button></div><div id="edit-panel"><textarea id="code-editor" placeholder="Your code here..." style="width:100%;background:#0d0d14;border:1px solid var(--border);border-radius:var(--radius);padding:14px;color:#e8e8f0;font-family:'Space Mono',monospace;font-size:0.78rem;min-height:220px;"></textarea></div><div id="preview-panel" style="display:none;"><iframe id="preview-frame" class="preview-frame" sandbox="allow-scripts allow-same-origin"></iframe></div><div id="push-error" class="alert alert-error" style="display:none;"></div><button class="btn btn-gold btn-full mt-16" onclick="pushFile()">⬆️ Push Changes to Origin</button></div></div>
+
+<!-- MILESTONE DETAIL -->
+<div id="screen-milestone-detail" class="screen"><div class="topbar"><button class="btn btn-ghost btn-sm" onclick="showScreen('museum')">← Back</button><div class="logo">Magic<span>Lab</span></div><div style="width:60px;"></div></div><div class="content"><div class="repo-header"><div class="flex-row mb-8"><span id="detail-badge" class="badge badge-public">Public</span></div><h2 id="detail-name"></h2><p id="detail-desc" style="color:var(--muted);"></p></div><div class="repo-tabs"><div class="repo-tab active" onclick="switchDetailTab('code')">📄 Code</div><div class="repo-tab" onclick="switchDetailTab('issues')">⚠️ Issues</div><div class="repo-tab" onclick="switchDetailTab('settings')">⚙️ Settings</div></div><div id="tab-code"><div id="detail-files-list"></div><div class="identity-box mt-16"><h4>📖 Identity</h4><div id="detail-identity" style="font-size:0.85rem;color:var(--muted);white-space:pre-wrap;"></div></div><button class="btn btn-outline btn-full mt-16" onclick="addMoreFiles()">➕ Add More Files</button></div><div id="tab-issues" style="display:none;"><div class="milestone-empty"><p>No issues yet.</p></div></div><div id="tab-settings" style="display:none;"><div id="rooms-section"></div><hr/><div class="settings-section"><h3>Danger Zone</h3><div class="card" style="border-color:rgba(224,82,82,0.3);"><button class="btn btn-danger btn-sm" onclick="deleteMilestone()">🗑️ Delete Milestone</button></div></div></div></div></div>
+
+<!-- PROFILE -->
+<div id="screen-profile" class="screen"><div class="topbar"><button class="btn btn-ghost btn-sm" onclick="showScreen('museum')">← Back</button><div class="logo">Magic<span>Lab</span></div><div></div></div><div class="content" style="padding-top:72px;"><div class="profile-banner" style="background:linear-gradient(135deg,var(--gold),var(--accent));height:80px;border-radius:var(--radius);margin-bottom:-30px;"></div><div class="profile-info"><div class="profile-avatar-lg" id="profile-avatar-lg" style="width:64px;height:64px;background:var(--bg);border:3px solid var(--bg);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;"></div><div id="profile-name" style="font-size:1.2rem;font-weight:800;"></div><div id="profile-username" style="color:var(--muted);"></div><div id="profile-role" style="color:var(--gold);margin-bottom:16px;"></div><div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;"><div><div style="font-size:0.72rem;color:var(--muted);">Country</div><div id="profile-country"></div></div><div><div style="font-size:0.72rem;color:var(--muted);">Age</div><div id="profile-age"></div></div></div></div><div class="settings-section"><h3>🔌 GitHub Integration (Rooms)</h3><div class="input-group"><label>GitHub Token</label><input type="password" id="profile-gh-token" placeholder="ghp_xxxx"/></div><div class="input-group"><label>GitHub Username</label><input type="text" id="profile-gh-username" placeholder="username"/></div><button class="btn btn-gold btn-sm" onclick="saveGitHubConfig()">💾 Save Token</button></div><button class="btn btn-danger btn-full mt-16" onclick="doLogout()">🚪 Sign Out</button></div></div></div>
+
+<!-- FILE VIEWER -->
+<div class="overlay" id="file-view-overlay"><div class="sheet"><div class="sheet-handle"></div><h3 id="fv-filename"></h3><pre id="fv-content" style="font-family:'Space Mono',monospace;font-size:0.73rem;white-space:pre-wrap;background:#0d0d14;padding:14px;border-radius:12px;"></pre><button class="btn btn-ghost btn-full" onclick="closeOverlay('file-view-overlay')">Close</button></div></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, set, get, push, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCX70UNnwqrunBYhueywneHYwG46MdGZTc",
+  authDomain: "zedbangers-86dad.firebaseapp.com",
+  databaseURL: "https://zedbangers-86dad-default-rtdb.firebaseio.com",
+  projectId: "zedbangers-86dad",
+  storageBucket: "zedbangers-86dad.firebasestorage.app",
+  appId: "1:1003063693888:web:3a8d6763927d469b2ec5a5"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+let currentUser = null;
+let userProfile = null;
+let currentMilestoneId = null;
+let currentMilestoneData = null;
+
+function getInitials(name) { if(!name) return '?'; return name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2); }
+function timeAgo(ts) { const m = Math.floor((Date.now()-ts)/60000); if(m<1) return 'just now'; if(m<60) return `${m}m ago`; if(m<1440) return `${Math.floor(m/60)}h ago`; return `${Math.floor(m/1440)}d ago`; }
+function esc(s){ return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''; }
+function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 3200); }
+window.showToast = showToast;
+
+// ========== FIXED AUTH HANDLER ==========
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    currentUser = user;
+    try {
+      const profileRef = ref(db, `users/${user.uid}/profile`);
+      const snap = await get(profileRef);
+      if (snap.exists()) {
+        userProfile = snap.val();
+      } else {
+        // FALLBACK: create minimal profile if missing (solves incomplete signup / DB rules partial)
+        const fallbackProfile = {
+          name: user.email?.split('@')[0] || "Explorer",
+          username: user.email?.split('@')[0] || "user",
+          age: "—",
+          sex: "not specified",
+          country: "Earth",
+          role: "Creator",
+          heard: "Magic Lab",
+          email: user.email,
+          createdAt: Date.now()
+        };
+        await set(profileRef, fallbackProfile);
+        userProfile = fallbackProfile;
+        showToast("Welcome! Profile initialized.");
+      }
+      updateMuseumUI();
+      updateProfileUI();
+      loadMilestones();
+      showScreen('museum');
+    } catch (err) {
+      console.error("Profile read/create error:", err);
+      showToast("Failed to load profile. Check Firebase database rules.");
+      // still try to show museum with placeholder?
+      userProfile = { name: user.email?.split('@')[0] || "Maker", username: "maker" };
+      updateMuseumUI();
+      showScreen('museum');
     }
+  } else {
+    currentUser = null;
+    userProfile = null;
+    showScreen('auth');
+  }
+});
 
-    function clearDisplay() {
-      display.value = "";
+function updateMuseumUI() {
+  if(!userProfile) return;
+  document.getElementById('museum-avatar').textContent = getInitials(userProfile.name);
+  document.getElementById('museum-welcome').textContent = `Hey ${userProfile.name.split(' ')[0]}! Ready to build?`;
+}
+function updateProfileUI() {
+  if(!userProfile) return;
+  document.getElementById('profile-name').textContent = userProfile.name||'';
+  document.getElementById('profile-username').textContent = '@'+(userProfile.username||'');
+  document.getElementById('profile-role').textContent = userProfile.role||'';
+  document.getElementById('profile-country').textContent = userProfile.country||'';
+  document.getElementById('profile-age').textContent = userProfile.age||'';
+  document.getElementById('profile-avatar-lg').textContent = getInitials(userProfile.name);
+  document.getElementById('profile-gh-token').value = localStorage.getItem('ml_gh_token')||'';
+  document.getElementById('profile-gh-username').value = localStorage.getItem('ml_gh_user')||'';
+}
+
+function loadMilestones() {
+  if(!currentUser) return;
+  onValue(ref(db, `milestones/${currentUser.uid}`), (snap) => {
+    const data = snap.val();
+    const el = document.getElementById('milestones-list');
+    if(!data) {
+      el.innerHTML = `<div class="milestone-empty"><p>✨ No milestones yet.</p><button class="btn btn-gold btn-sm" onclick="goToCreateMilestone()">Create Your First Milestone</button></div>`;
+      document.getElementById('profile-ms-count') && (document.getElementById('profile-ms-count').textContent = '0');
+      return;
     }
+    let html = ''; let count = 0;
+    for (const [id, ms] of Object.entries(data)) {
+      count++;
+      html += `<div class="milestone-item" onclick="openMilestone('${id}')"><div><h4>${esc(ms.name)}</h4><p>${esc(ms.desc||'')}</p><span class="badge ${ms.visibility==='private'?'badge-private':'badge-public'}">${ms.visibility||'public'}</span> <small>${timeAgo(ms.createdAt)}</small></div><svg width="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></div>`;
+    }
+    el.innerHTML = html;
+    if(document.getElementById('profile-ms-count')) document.getElementById('profile-ms-count').textContent = count;
+  });
+}
 
-    function calculate() {
-      try {
-        display.value = eval(display.value);
-      } catch (e) {
-        display.value = "Error";
+window.doLogin = async function() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  if(!email || !pw) { errEl.textContent='Email and password required'; errEl.style.display='block'; return; }
+  const btn = document.getElementById('btn-login');
+  btn.innerHTML = '<span class="loader"></span>'; btn.disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, pw);
+    showToast("Login successful!");
+  } catch(e) {
+    errEl.textContent = e.code === 'auth/invalid-credential' ? 'Wrong email/password' : e.message;
+    errEl.style.display = 'block';
+    btn.innerHTML = '🔑 Enter the Lab'; btn.disabled = false;
+  }
+};
+
+window.doSignup = async function() {
+  const name = document.getElementById('su-name').value.trim();
+  const username = document.getElementById('su-username').value.trim();
+  const age = document.getElementById('su-age').value.trim();
+  const sex = document.getElementById('su-sex').value;
+  const country = document.getElementById('su-country').value.trim();
+  const role = document.getElementById('su-role').value.trim();
+  const heard = document.getElementById('su-heard').value;
+  const email = document.getElementById('su-email').value.trim();
+  const pw = document.getElementById('su-password').value;
+  const errEl = document.getElementById('signup-error');
+  errEl.style.display = 'none';
+  if(!name || !username || !age || !country || !role || !email || !pw) {
+    errEl.textContent = 'All fields required'; errEl.style.display='block'; return;
+  }
+  if(pw.length < 6) { errEl.textContent='Password min 6 chars'; errEl.style.display='block'; return; }
+  const btn = document.getElementById('btn-signup');
+  btn.innerHTML = '<span class="loader"></span>'; btn.disabled = true;
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, pw);
+    const profile = { name, username, age, sex, country, role, heard, email, createdAt: Date.now() };
+    await set(ref(db, `users/${cred.user.uid}/profile`), profile);
+    showToast("Account created! Welcome.");
+    // auto redirect will happen via onAuthStateChanged
+  } catch(e) {
+    errEl.textContent = e.code === 'auth/email-already-in-use' ? 'Email already registered' : e.message;
+    errEl.style.display = 'block';
+    btn.innerHTML = '✨ Create Account'; btn.disabled = false;
+  }
+};
+
+window.publishMilestone = async function() {
+  const name = document.getElementById('ms-name').value.trim();
+  const desc = document.getElementById('ms-desc').value.trim();
+  const visibility = document.getElementById('ms-visibility').value;
+  const identity = document.getElementById('ms-identity').value.trim();
+  if(!name) { document.getElementById('create-ms-error').textContent='Name required'; document.getElementById('create-ms-error').style.display='block'; return; }
+  const btn = document.getElementById('btn-publish');
+  btn.innerHTML='<span class="loader"></span>'; btn.disabled=true;
+  const msData = { name, desc, visibility, identity, createdAt:Date.now(), authorUid:currentUser.uid, authorName:userProfile.username || userProfile.name, files:{} };
+  try {
+    const newRef = push(ref(db, `milestones/${currentUser.uid}`));
+    await set(newRef, msData);
+    currentMilestoneId = newRef.key;
+    currentMilestoneData = msData;
+    showToast('Milestone published!');
+    showScreen('almost-done');
+  } catch(e) { showToast('Publish error: '+e.message); }
+  btn.innerHTML='🚀 Publish Milestone'; btn.disabled=false;
+};
+
+window.pushFile = async function() {
+  const fname = document.getElementById('file-name').value.trim();
+  const code = document.getElementById('code-editor').value;
+  if(!fname || !code.trim()) { document.getElementById('push-error').textContent='Name and content required'; document.getElementById('push-error').style.display='block'; return; }
+  if(!currentMilestoneId) { showToast('No active milestone'); return; }
+  const btn = document.getElementById('btn-push');
+  btn.innerHTML='<span class="loader"></span>'; btn.disabled=true;
+  const key = fname.replace(/[.#$[\]]/g,'_');
+  await set(ref(db, `milestones/${currentUser.uid}/${currentMilestoneId}/files/${key}`), { name:fname, content:code, pushedAt:Date.now() });
+  showToast('File pushed!');
+  openMilestone(currentMilestoneId);
+  btn.innerHTML='⬆️ Push Changes to Origin'; btn.disabled=false;
+};
+
+window.openMilestone = async function(id) {
+  const snap = await get(ref(db, `milestones/${currentUser.uid}/${id}`));
+  if(!snap.exists()) return;
+  const ms = snap.val();
+  currentMilestoneId = id; currentMilestoneData = ms;
+  document.getElementById('detail-name').textContent = ms.name;
+  document.getElementById('detail-desc').textContent = ms.desc||'';
+  document.getElementById('detail-badge').textContent = ms.visibility==='private'?'Private':'Public';
+  document.getElementById('detail-identity').textContent = ms.identity||'No identity added.';
+  const filesEl = document.getElementById('detail-files-list');
+  if(ms.files && Object.keys(ms.files).length) {
+    filesEl.innerHTML = Object.entries(ms.files).map(([k,f]) => `<div class="file-row" onclick="viewFile('${esc(f.name)}', \`${f.content?.replace(/`/g,'\\`').replace(/\$/g,'\\$')}\`)"><span>📄 ${esc(f.name)}</span><small>${timeAgo(f.pushedAt)}</small></div>`).join('');
+  } else { filesEl.innerHTML = '<p>No files yet.</p>'; }
+  renderRooms(ms, id);
+  switchDetailTab('code');
+  showScreen('milestone-detail');
+};
+
+function renderRooms(ms, id) {
+  const ghToken = localStorage.getItem('ml_gh_token');
+  const ghUser = localStorage.getItem('ml_gh_user');
+  const pagesUrl = ms.pagesUrl || null;
+  const el = document.getElementById('rooms-section');
+  el.innerHTML = `<div class="rooms-info"><h3>🏠 Rooms (Pages)</h3><p>Live website via GitHub Pages</p><div class="pages-status"><div class="status-dot ${pagesUrl?'active':''}"></div><span>${pagesUrl?'✅ Live':'⚡ Not deployed'}</span></div>${!ghToken ? `<div class="alert alert-info">Connect GitHub in Profile to enable Rooms.</div><button class="btn btn-outline btn-sm" onclick="goToProfile()">Connect GitHub</button>` : `<button class="btn btn-gold btn-sm" onclick="deployToRooms('${id}')">${pagesUrl?'🔄 Re-deploy':'🚀 Enable Rooms'}</button>${pagesUrl ? `<div class="live-url-box mt-8"><a href="${pagesUrl}" target="_blank">${pagesUrl}</a><button class="btn btn-outline btn-sm mt-8" onclick="copyUrl('${pagesUrl}')">Copy URL</button></div>` : ''}</div>`;
+}
+window.deployToRooms = async function(msId) {
+  const ghToken = localStorage.getItem('ml_gh_token');
+  const ghUser = localStorage.getItem('ml_gh_user');
+  if(!ghToken||!ghUser) { goToProfile(); showToast('Set GitHub token first'); return; }
+  const snap = await get(ref(db, `milestones/${currentUser.uid}/${msId}`));
+  if(!snap.exists()) return;
+  const ms = snap.val();
+  const repoName = ms.name.toLowerCase().replace(/[^a-z0-9-]/g,'-') + '-magiclab';
+  try {
+    await fetch('https://api.github.com/user/repos', { method:'POST', headers:{'Authorization':`token ${ghToken}`,'Content-Type':'application/json'}, body: JSON.stringify({ name:repoName, private:ms.visibility==='private', auto_init:true }) });
+    if(ms.files) {
+      for(const f of Object.values(ms.files)) {
+        const encoded = btoa(unescape(encodeURIComponent(f.content||'')));
+        const putBody = { message:`Add ${f.name}`, content:encoded };
+        const existing = await fetch(`https://api.github.com/repos/${ghUser}/${repoName}/contents/${f.name}`, { headers:{'Authorization':`token ${ghToken}`} });
+        if(existing.ok) { const ed = await existing.json(); putBody.sha = ed.sha; }
+        await fetch(`https://api.github.com/repos/${ghUser}/${repoName}/contents/${f.name}`, { method:'PUT', headers:{'Authorization':`token ${ghToken}`,'Content-Type':'application/json'}, body:JSON.stringify(putBody) });
       }
     }
-  </script>
-
+    await fetch(`https://api.github.com/repos/${ghUser}/${repoName}/pages`, { method:'POST', headers:{'Authorization':`token ${ghToken}`,'Accept':'application/vnd.github.switcheroo-preview+json'}, body: JSON.stringify({ source:{ branch:'main', path:'/' } }) });
+    const pagesUrl = `https://${ghUser}.github.io/${repoName}/`;
+    await set(ref(db, `milestones/${currentUser.uid}/${msId}/pagesUrl`), pagesUrl);
+    showToast('Rooms live!');
+    openMilestone(msId);
+  } catch(e) { showToast('Deploy error: '+e.message); }
+};
+window.deleteMilestone = async function() { if(confirm('Delete permanently?')) { await remove(ref(db, `milestones/${currentUser.uid}/${currentMilestoneId}`)); showToast('Deleted'); showScreen('museum'); } };
+window.saveGitHubConfig = function() { const t=document.getElementById('profile-gh-token').value.trim(), u=document.getElementById('profile-gh-username').value.trim(); if(t&&u){ localStorage.setItem('ml_gh_token',t); localStorage.setItem('ml_gh_user',u); showToast('GitHub saved'); } else showToast('Both fields required'); };
+window.viewFile = function(name, content) { document.getElementById('fv-filename').textContent = name; document.getElementById('fv-content').textContent = content; openOverlay('file-view-overlay'); };
+window.importFile = function(e) { const file = e.target.files[0]; if(file){ const reader = new FileReader(); reader.onload = (ev) => { goToFileEditor('import'); document.getElementById('file-name').value = file.name; document.getElementById('code-editor').value = ev.target.result; }; reader.readAsText(file); } };
+window.copyUrl = function(url) { navigator.clipboard.writeText(url); showToast('URL copied'); };
+window.doLogout = async function() { await signOut(auth); showToast('Logged out'); };
+window.goToCreateMilestone = function() { ['ms-name','ms-desc','ms-identity'].forEach(id=>document.getElementById(id).value=''); showScreen('create-milestone'); };
+window.goToFileEditor = function() { document.getElementById('file-name').value=''; document.getElementById('code-editor').value=''; switchEditorTab('edit'); showScreen('file-editor'); };
+window.goToProfile = function() { showScreen('profile'); };
+window.addMoreFiles = function() { goToFileEditor(); };
+window.switchEditorTab = function(tab) { document.getElementById('edit-panel').style.display=tab==='edit'?'block':'none'; document.getElementById('preview-panel').style.display=tab==='preview'?'block':'none'; if(tab==='preview') document.getElementById('preview-frame').srcdoc = document.getElementById('code-editor').value; };
+window.switchDetailTab = function(tab) { document.getElementById('tab-code').style.display=tab==='code'?'block':'none'; document.getElementById('tab-issues').style.display=tab==='issues'?'block':'none'; document.getElementById('tab-settings').style.display=tab==='settings'?'block':'none'; };
+window.showScreen = function(name) { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById('screen-'+name)?.classList.add('active'); };
+window.openOverlay = function(id) { document.getElementById(id).classList.add('open'); };
+window.closeOverlay = function(id) { document.getElementById(id).classList.remove('open'); };
+window.switchAuthTab = function(tab) { document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',(i===0&&tab==='login')||(i===1&&tab==='signup'))); document.getElementById('form-login').classList.toggle('active',tab==='login'); document.getElementById('form-signup').classList.toggle('active',tab==='signup'); };
+</script>
 </body>
 </html>
